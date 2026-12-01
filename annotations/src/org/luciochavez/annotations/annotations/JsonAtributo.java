@@ -1,4 +1,4 @@
-package org.luciochavez.annotations;
+package org.luciochavez.annotations.annotations;
 
 import java.lang.annotation.*;
 /*
@@ -19,5 +19,6 @@ import java.lang.annotation.*;
 public @interface JsonAtributo {
     //- clave en el JSON; si está vacía, se usará el nombre del atributo
     String nombre() default "";
+    //- si es true y el valor es un String, se capitaliza cada palabra
     boolean capitalizar() default false;
 }

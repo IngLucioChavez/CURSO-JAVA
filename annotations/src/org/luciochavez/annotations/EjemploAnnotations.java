@@ -10,14 +10,15 @@ import java.time.LocalDate;
 public class EjemploAnnotations {
     public static void main(String[] args) {
 
-        Producto p1 = new Producto(LocalDate.now(),"escritorio de pino",new BigDecimal("1256.23"));
+        Producto p1 = new Producto(LocalDate.now(),"escritorio de pino FUCHIS",new BigDecimal("1256.23"));
 
         try {
             System.out.println("json = " + JsonSerializador.convertirJson(p1));
         } catch (JsonSerializadorException e) {
-            System.out.println(e.getMessage());
+            e.printStackTrace();
         }
-        //-> json = {"descripcionProducto":"Escritorio de pino","precioProducto":"1256.23"}
+        //-> iniciando...
+        //-> json = {"descripcionProducto":"Escritorio De Pino Fuchis","precioProducto":"1256.23"}
 
     }
 }
