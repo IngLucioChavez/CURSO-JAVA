@@ -7,9 +7,9 @@ import java.time.LocalDate;
 
 public class Producto {
 
-    @JsonAtributo
+    @JsonAtributo(nombre = "descripcionProducto")
     private String nombre;
-    @JsonAtributo
+    @JsonAtributo(nombre = "precioProducto")
     private BigDecimal precio;
     private LocalDate fecha;
 
