@@ -19,4 +19,5 @@ import java.lang.annotation.*;
 public @interface JsonAtributo {
     //- clave en el JSON; si está vacía, se usará el nombre del atributo
     String nombre() default "";
+    boolean capitalizar() default false;
 }
