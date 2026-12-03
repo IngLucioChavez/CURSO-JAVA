@@ -4,18 +4,15 @@ import org.lchavez.patrones.creational.ejercicioFactoryMethod.core.NotificationC
 import org.lchavez.patrones.creational.ejercicioFactoryMethod.core.NotificationService;
 import org.lchavez.patrones.creational.ejercicioFactoryMethod.exceptions.ParametrosInvalidosException;
 
-import java.util.Arrays;
-import java.util.HashMap;
-import java.util.Map;
-import java.util.Objects;
+import java.util.*;
 import java.util.stream.Collectors;
 //-- ConcreteCreator: crea EmailChannel con la configuración que recibe en el constructor.
 public class EmailChannelCreator extends NotificationService {
 
     private final Map<String,String> configuraciones;
     //-- Llaves que exige este canal; el main las valida antes de construir el creador.
-    public static final String[] LLAVES = {"API_KEY","SMTP","TOKEN","USER_SMTP"};
-
+    //public static final String[] LLAVES = {"API_KEY","SMTP","TOKEN","USER_SMTP"};
+    public static final List<String> LLAVES = Collections.unmodifiableList(Arrays.asList("API_KEY","SMTP","TOKEN","USER_SMTP"));
     public EmailChannelCreator(String apiKey, String smtp, String token, String userSmtp) {
         //- requireNonNull con lambda: el lambda solo se ejecuta si el valor es null.
         Objects.requireNonNull(apiKey,()->{throw new ParametrosInvalidosException("apikey nula");});

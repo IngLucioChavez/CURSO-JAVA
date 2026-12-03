@@ -9,12 +9,12 @@ import java.util.Arrays;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 //-- ConcreteProduct: sin public, solo su creador (mismo paquete) puede instanciarlo.
-class Pushchannel implements NotificationChannel {
+class PushChannel implements NotificationChannel {
 
     private final Map<String,String> configuraciones;
     private final String TIPO = "Push";
 
-    public Pushchannel(Map<String,String> configuraciones){
+    public PushChannel(Map<String,String> configuraciones){
         this.configuraciones = configuraciones;
     }
     //-- Simulación: falla con 1 a 9 (90 %); solo envía con 10.

@@ -8,8 +8,15 @@ import org.lchavez.patrones.creational.ejercicioFactoryMethod.exceptions.Notific
 import org.lchavez.patrones.creational.ejercicioFactoryMethod.exceptions.ParametrosInvalidosException;
 import org.lchavez.patrones.creational.ejercicioFactoryMethod.push.PushChannelCreator;
 import org.lchavez.patrones.creational.ejercicioFactoryMethod.sms.SmsChannelCreator;
+import org.lchavez.patrones.creational.ejercicioFactoryMethod.tasks.TareaEnviarMensaje;
 import org.lchavez.patrones.creational.ejercicioFactoryMethod.whatsapp.WhatsappChannelCreator;
-import java.util.*;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Function;
 
 /*
@@ -19,10 +26,10 @@ import java.util.function.Function;
 public class EjercicioFactoryMethod {
     //-- Registro: junta las llaves y el constructor de cada canal en un solo lugar.
     private static final class Registro{
-        private final String[] llaves;
+        private final List<String> llaves;
         private final Function<Map<String,Object>, NotificationService> constructor;
 
-        private Registro(String[] llaves,Function<Map<String,Object>,NotificationService> constructor){
+        private Registro(List<String> llaves,Function<Map<String,Object>,NotificationService> constructor){
             this.llaves = llaves;
             this.constructor = constructor;
         }
@@ -30,6 +37,12 @@ public class EjercicioFactoryMethod {
     }
     // NOTESE! Este mapa (texto -> creador) se parece a un Simple Factory: elige por parámetro.
     //-- El Factory Method está en core y en los creadores.
+
+    // NOTESE! Ventaja que se pierde con el mapa: la O. Agregar un canal obliga a editar el main (una línea en el static { }).
+    //-- Se conserva: core y los demás paquetes no se tocan; cada canal sigue encapsulado y con su propio creador.
+    //-- ¿Por qué un Simple Factory no basta? Porque un método que elige por parámetro no comparte la lógica de validar,
+    //-- reintentar y registrar, ni deja que cada canal decida su configuración y su máximo de intentos (hook).
+    //-- Eso lo da el Creator con su método plantilla.
     private static final Map<String, Registro> REGISTROS;
     //-- static { }: bloque de inicialización estática; se ejecuta UNA vez al cargar la clase, antes de main.
     //-- Se usa porque hay varias entradas que registrar (en Java 8 no existe Map.of para esto).
@@ -79,6 +92,34 @@ public class EjercicioFactoryMethod {
         } catch (CanalNoIdentificadoException | NotificationFail | ParametrosInvalidosException e){
             System.out.println(e.getMessage());
             //-> Faltan variables de configuracion [API_KEY,URL,TOKEN,PORT]
+        }
+
+        //- prueba de idempotencia
+        try {
+            NotificationService servicio = new WhatsappChannelCreator("a","a","a",10);
+            Message m = new Message("5567787333","hola");
+            servicio.notificar(m);
+            servicio.notificar(m);   //-> mensaje [2] ya procesado, se ignora
+        } catch (NotificationFail e) {
+            System.out.println(e.getMessage());
+        }
+
+        System.out.println("====== concurrencia ========");
+        //- prueba de concurrencia
+        NotificationService servcio2 = new EmailChannelCreator("ABCDEFG","algo.algo.com","123456789","userSMTP");
+        Message m = new Message("destino","hola concurrencia");
+        //-- CountDownLatch(1): barrera de salida; el contador es cuántos countDown() hacen falta para abrirla.
+        // NOTESE! Con CountDownLatch(2) y un solo countDown() la barrera nunca se abre: los hilos esperan para siempre y el programa no termina.
+        //-- Sin la barrera, el primer hilo podría terminar antes de que el segundo arranque y la prueba no sería concurrente.
+        //-- execute() en lugar de submit(): una excepción inesperada se ve en consola; con submit quedaría oculta en el Future.
+        CountDownLatch salida = new CountDownLatch(1);
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try{
+            pool.execute(new TareaEnviarMensaje(servcio2,m,salida));
+            pool.execute(new TareaEnviarMensaje(servcio2,m,salida));
+            salida.countDown(); //-> abre la barrera: ambos hilos llaman a notificar casi a la vez
+        } finally {
+            pool.shutdown(); //-- sin shutdown(), el programa no termina
         }
 
     }
