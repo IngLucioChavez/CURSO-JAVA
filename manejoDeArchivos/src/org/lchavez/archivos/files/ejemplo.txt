@@ -1,0 +1,4 @@
+Hola Lucho
+con PrintWriter
+parecido al método print()
+escribiendo en la ruta [/Users/lukafran0393/Desktop/CURSOS/java/manejoDeArchivos/src/org/lchavez/archivos/files/]
