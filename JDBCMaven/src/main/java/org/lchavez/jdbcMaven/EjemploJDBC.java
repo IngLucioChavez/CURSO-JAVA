@@ -1,6 +1,7 @@
 package org.lchavez.jdbcMaven;
 
 import org.lchavez.jdbcMaven.configurations.ConfigBDs;
+import org.lchavez.jdbcMaven.models.Categoria;
 import org.lchavez.jdbcMaven.models.Producto;
 import org.lchavez.jdbcMaven.repository.ProductoRepository;
 import org.lchavez.jdbcMaven.repository.Repository;
@@ -28,14 +29,13 @@ public class EjemploJDBC {
 
             System.out.println();
             //- probando el método buscarId() que retorna Optional
-            System.out.println(repoProductos.buscarId(3L).map(String::valueOf).orElse("no existe"));
-            //-> Producto{fecha=2026/12/14 11:01:09, id=3, nombre='teclado', precio=3,500.23}
+            System.out.println(repoProductos.buscarId(12L).map(String::valueOf).orElse("no existe"));
             System.out.println(repoProductos.buscarId(10L).map(String::valueOf).orElse("no existe"));
-            //-> no existe
 
             //- probando para crear un nuevo registro
             System.out.println();
             Producto p = new Producto(LocalDateTime.now(),0L,"lentes",new BigDecimal("100.0"));
+            p.setGategoria(new Categoria(1,"fuchis"));
             repoProductos.guardar(p);
             repoProductos.listar().entrySet().stream().forEach(System.out::println);
 

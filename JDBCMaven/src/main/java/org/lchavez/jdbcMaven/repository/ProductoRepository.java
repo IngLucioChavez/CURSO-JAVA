@@ -1,5 +1,6 @@
 package org.lchavez.jdbcMaven.repository;
 
+import org.lchavez.jdbcMaven.models.Categoria;
 import org.lchavez.jdbcMaven.models.Producto;
 import java.sql.*;
 import java.time.LocalDateTime;
@@ -18,7 +19,10 @@ public class ProductoRepository implements Repository<Producto>{
     @Override
     public Map<Long, Producto> listar() throws SQLException {
 
-        String sql = "SELECT idproducto, nombre, precio, creado FROM productos ORDER BY idproducto ASC";
+        String sql = "SELECT p.idproducto, p.nombre, p.precio, p.creado, c.descripcion, c.id_categoria " +
+                "FROM productos as p " +
+                "INNER JOIN categorias as c on c.id_categoria = p.id_categoria " +
+                "ORDER BY idproducto ASC";
         Map<Long,Producto> productos = new LinkedHashMap<>();
         try(
                 Statement stmt = con.createStatement();
@@ -37,7 +41,10 @@ public class ProductoRepository implements Repository<Producto>{
     public Optional<Producto> buscarId(Long id) throws SQLException {
 
         Producto p = null;
-        String sql = "SELECT idproducto, nombre, creado, precio FROM productos WHERE idproducto = ?";
+        String sql = "SELECT p.idproducto, p.nombre, p.creado, p.precio, c.id_categoria, c.descripcion " +
+                "FROM productos as p " +
+                "INNER JOIN categorias as c on c.id_categoria = p.id_categoria " +
+                "WHERE idproducto = ?";
         try(
             PreparedStatement stmt = con.prepareStatement(sql);
         ){
@@ -58,8 +65,8 @@ public class ProductoRepository implements Repository<Producto>{
         boolean update = obj.getId() != null && obj.getId() > 0;
 
         String sql = update
-                ? "UPDATE productos SET nombre=?, precio=? WHERE idproducto=?"
-                : "INSERT INTO productos(nombre,precio,creado) values (?,?,?)";
+                ? "UPDATE productos SET nombre=?, precio=?, id_categoria=? WHERE idproducto=?"
+                : "INSERT INTO productos(nombre,precio,id_categoria,creado) values (?,?,?,?)";
 
         try(
                 PreparedStatement statement = update
@@ -69,13 +76,14 @@ public class ProductoRepository implements Repository<Producto>{
         ){
             statement.setString(1,obj.getNombre());
             statement.setBigDecimal(2,obj.getPrecio());
+            statement.setLong(3,obj.getGategoria().getId());
 
             if( update ){
-                statement.setLong(3,obj.getId());
+                statement.setLong(4,obj.getId());
             } else {
                 //- obteniendo o asignando LocalDateTime y asignándolo como un timestamp
                 LocalDateTime fecha = obj.getFecha() != null ? obj.getFecha() : LocalDateTime.now();
-                statement.setTimestamp(3,Timestamp.valueOf(fecha));
+                statement.setTimestamp(4,Timestamp.valueOf(LocalDateTime.now()));
             }
             //- executeUpdate regresa el número de filas afectadas
             int filasAfectadas = statement.executeUpdate();
@@ -114,12 +122,21 @@ public class ProductoRepository implements Repository<Producto>{
     }
 
     public static Producto crearProducto(ResultSet result) throws SQLException {
-        return new Producto(
+
+        Categoria categoria = new Categoria(
+                result.getLong("id_categoria"),
+                result.getString("descripcion")
+        );
+
+        Producto p = new Producto(
                 result.getObject("creado", LocalDateTime.class),
                 result.getLong("idproducto"),
                 result.getString("nombre"),
                 result.getBigDecimal("precio")
         );
+        p.setGategoria(categoria);
+
+        return p;
     }
 
 }

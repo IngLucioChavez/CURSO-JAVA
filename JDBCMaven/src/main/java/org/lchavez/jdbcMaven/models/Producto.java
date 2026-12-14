@@ -12,6 +12,7 @@ public class Producto {
     private String nombre;
     private BigDecimal precio;
     private LocalDateTime fecha;
+    private Categoria gategoria;
 
     public Producto() {
     }
@@ -53,6 +54,14 @@ public class Producto {
 
     public void setFecha(LocalDateTime fecha) {
         this.fecha = fecha;
+    }
+
+    public Categoria getGategoria() {
+        return gategoria;
+    }
+
+    public void setGategoria(Categoria gategoria) {
+        this.gategoria = gategoria;
     }
 
     @Override
