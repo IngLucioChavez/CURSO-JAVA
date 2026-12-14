@@ -17,7 +17,7 @@ public class EjemploJDBC {
 
         try( Connection con = ConfigBDs.POSTGRESQL.getConection() ){
 
-            Repository<Producto> repoProductos = new ProductoRepository();
+            Repository<Producto> repoProductos = new ProductoRepository(con);
 
             //- listando los registros de la tabla productos
             Map<Long,Producto> productos = repoProductos.listar();
