@@ -1,9 +1,13 @@
 package org.lchavez.jdbcMaven;
 
 import org.lchavez.jdbcMaven.configurations.ConfigBDs;
+import org.lchavez.jdbcMaven.models.Producto;
+import org.lchavez.jdbcMaven.repository.ProductoRepository;
+import org.lchavez.jdbcMaven.repository.Repository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import java.sql.*;
+import java.util.Map;
 
 public class EjemploJDBC {
 
@@ -11,27 +15,19 @@ public class EjemploJDBC {
 
     public static void main(String[] args) {
 
+        //- try-with-resources cierra la conexión al terminar el bloque, incluso si ocurre una excepción
+        // NOTESE! es la misma Connection que usa ProductoRepository (la guarda el singleton ConfigBDs),
+        //-- por eso se cierra aquí
+        //-- tras cerrarla, ConfigBDs conserva una conexión cerrada: una segunda llamada a getConection() fallaría
+        try( Connection con = ConfigBDs.POSTGRESQL.getConection() ){
 
-        try (
-            //- obtiene la conexión desde el enum singleton ConfigBDs
-            Connection con = ConfigBDs.POSTGRESQL.getConection();
-            Statement stmt = con.createStatement();
-            ResultSet result = stmt.executeQuery("select * from productos")
-        ){
-            log.info("conexión establecida");
+            Repository<Producto> repoProductos = new ProductoRepository();
+            Map<Long,Producto> productos = repoProductos.listar();
 
-            while( result.next() ){
-                log.debug("id: {}",result.getArray("idProducto"));
-                System.out.println("id: " + result.getArray("idProducto"));
-                System.out.println("nombre: " + result.getArray("nombre"));
-                System.out.println("precio: " + result.getArray("precio"));
-                System.out.println("-------");
-            }
+            productos.entrySet().stream().forEach(p-> System.out.println(p.getValue()));
 
         } catch (SQLException e) {
-            //- imprimiendo el mensaje de la exception
-            System.out.println(e.getMessage());
-            log.error("error",e);
+            log.error("ERROR: ",e);
         }
 
     }

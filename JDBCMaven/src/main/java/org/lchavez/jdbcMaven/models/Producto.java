@@ -2,6 +2,7 @@ package org.lchavez.jdbcMaven.models;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 
 public class Producto {
 
@@ -50,5 +51,18 @@ public class Producto {
 
     public void setFecha(LocalDateTime fecha) {
         this.fecha = fecha;
+    }
+
+    @Override
+    public String toString() {
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss");
+
+        return "Producto{" +
+                "fecha=" + formatter.format(fecha) +
+                ", id=" + id +
+                ", nombre='" + nombre + '\'' +
+                ", precio=" + "%,.2f".formatted(precio) +
+                '}';
     }
 }
