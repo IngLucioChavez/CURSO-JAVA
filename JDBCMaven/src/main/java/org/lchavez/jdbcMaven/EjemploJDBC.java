@@ -15,16 +15,20 @@ public class EjemploJDBC {
 
     public static void main(String[] args) {
 
-        //- try-with-resources cierra la conexión al terminar el bloque, incluso si ocurre una excepción
-        // NOTESE! es la misma Connection que usa ProductoRepository (la guarda el singleton ConfigBDs),
-        //-- por eso se cierra aquí
-        //-- tras cerrarla, ConfigBDs conserva una conexión cerrada: una segunda llamada a getConection() fallaría
         try( Connection con = ConfigBDs.POSTGRESQL.getConection() ){
 
             Repository<Producto> repoProductos = new ProductoRepository();
-            Map<Long,Producto> productos = repoProductos.listar();
 
+            //- listando los registros de la tabla productos
+            Map<Long,Producto> productos = repoProductos.listar();
             productos.entrySet().stream().forEach(p-> System.out.println(p.getValue()));
+
+            System.out.println();
+            //- probando el método buscarId() que retorna Optional
+            System.out.println(repoProductos.buscarId(3L).map(String::valueOf).orElse("no existe"));
+            //-> Producto{fecha=2026/12/14 11:01:09, id=3, nombre='teclado', precio=3,500.23}
+            System.out.println(repoProductos.buscarId(10L).map(String::valueOf).orElse("no existe"));
+            //-> no existe
 
         } catch (SQLException e) {
             log.error("ERROR: ",e);

@@ -1,6 +1,8 @@
 package org.lchavez.jdbcMaven.models;
 
 import java.math.BigDecimal;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
@@ -51,6 +53,18 @@ public class Producto {
 
     public void setFecha(LocalDateTime fecha) {
         this.fecha = fecha;
+    }
+
+    //- generando método estático para crear instancia de Producto a partir de un ResultSet
+    //- obtenido a través de un resultado de un query SQL, esto para no repetir código de crear
+    //- una instancia u objeto de Producto
+    public static Producto crearProducto(ResultSet result) throws SQLException {
+        return new Producto(
+            result.getObject("creado", LocalDateTime.class),
+            result.getLong("idproducto"),
+            result.getString("nombre"),
+            result.getBigDecimal("precio")
+        );
     }
 
     @Override
