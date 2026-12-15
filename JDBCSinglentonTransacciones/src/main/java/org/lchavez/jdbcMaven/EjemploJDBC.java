@@ -21,37 +21,31 @@ public class EjemploJDBC {
 
         try{
 
-            Repository<Producto> repoProductos = new ProductoRepository();
+            Repository<Producto> repoProductos = new ProductoRepository(()->{
+                try {
+                    return ConfigBDs.POSTGRESQL.getConection();
+                } catch (SQLException e) {
+                    throw new IllegalStateException("error en obtener conexión a bds postgresql");
+                }
+            });
+
+            //- creación de registro
+            /*Producto producto = new Producto(LocalDateTime.now(),0L,"laptop",new BigDecimal("50487.23"));
+            producto.setSku("0x1");
+            producto.setCategoria(new Categoria(1L,""));
+            repoProductos.guardar(producto);*/
 
             //- listando los registros de la tabla productos
             Map<Long,Producto> productos = repoProductos.listar();
-            productos.entrySet().stream().forEach(p-> System.out.println(p.getValue()));
+            System.out.println("-".repeat(100));
+            productos.entrySet().stream().forEach(p->{
+                System.out.printf("%s -- %s\n",p.getKey(),p.getValue());
+                System.out.println("-".repeat(100));
+            });
 
-            System.out.println();
-            //- probando el método buscarId() que retorna Optional
-            System.out.println(repoProductos.buscarId(12L).map(String::valueOf).orElse("no existe"));
-            System.out.println(repoProductos.buscarId(10L).map(String::valueOf).orElse("no existe"));
-
-            //- probando para crear un nuevo registro
-            System.out.println();
-            Producto p = new Producto(LocalDateTime.now(),0L,"lentes",new BigDecimal("100.0"));
-            p.setCategoria(new Categoria(1,"fuchis"));
-            repoProductos.guardar(p);
-            repoProductos.listar().entrySet().stream().forEach(System.out::println);
-
-            //- probando para modificar el registro creado
-            System.out.println();
-            p.setNombre("producto fuchis");
-            repoProductos.guardar(p);
-            repoProductos.listar().entrySet().stream().forEach(System.out::println);
-
-            //- probando para eliminar
-            System.out.println();
-            repoProductos.eliminar(6L);
-            repoProductos.listar().entrySet().stream().forEach(System.out::println);
 
         } catch (SQLException e) {
-            log.error("ERROR: ",e);
+            e.printStackTrace();
         }
 
     }

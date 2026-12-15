@@ -9,7 +9,6 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Properties;
 
-
 public enum ConfigBDs {
     POSTGRESQL;
 
@@ -18,9 +17,7 @@ public enum ConfigBDs {
     private final String password;
 
     ConfigBDs(){
-        //- obteniendo el archivo de config.properties a través del cargador de la clase
-        //- el enum singlenton se conserva pero el método getConnection siempre retornan una nueva instancia de
-        //- Connection la cual será manejada en el ambiente externo
+
         try(InputStream in = ConfigBDs.class.getClassLoader().getResourceAsStream("config.properties")) {
             if( in == null )
                 throw new IllegalStateException("config.properties no esta en classpath");

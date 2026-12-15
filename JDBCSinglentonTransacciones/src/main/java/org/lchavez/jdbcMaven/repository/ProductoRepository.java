@@ -8,20 +8,25 @@ import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 public class ProductoRepository implements Repository<Producto>{
 
-    public ProductoRepository() {}
+    private final Supplier<Connection> getConnection;
+
+    public ProductoRepository(Supplier<Connection> getConnection) {
+        this.getConnection = getConnection;
+    }
 
     @Override
     public Map<Long, Producto> listar() throws SQLException {
 
-        String sql = "SELECT p.idproducto, p.nombre, p.precio, p.creado, c.descripcion, c.id_categoria " +
+        String sql = "SELECT p.idproducto, p.nombre, p.precio, p.creado, p.sku, c.descripcion, c.id_categoria " +
                 "FROM productos as p " +
                 "INNER JOIN categorias as c on c.id_categoria = p.id_categoria " +
                 "ORDER BY idproducto ASC";
         Map<Long,Producto> productos = new LinkedHashMap<>();
-        try(    Connection con = ConfigBDs.POSTGRESQL.getConection();
+        try(    Connection con = getConnection.get();
                 Statement stmt = con.createStatement();
                 ResultSet resultSet = stmt.executeQuery(sql);
         ){
@@ -38,12 +43,12 @@ public class ProductoRepository implements Repository<Producto>{
     public Optional<Producto> buscarId(Long id) throws SQLException {
 
         Producto p = null;
-        String sql = "SELECT p.idproducto, p.nombre, p.creado, p.precio, c.id_categoria, c.descripcion " +
+        String sql = "SELECT p.idproducto, p.nombre, p.creado, p.precio, p.sku, c.id_categoria, c.descripcion " +
                 "FROM productos as p " +
                 "INNER JOIN categorias as c on c.id_categoria = p.id_categoria " +
                 "WHERE idproducto = ?";
         try(
-            Connection con = ConfigBDs.POSTGRESQL.getConection();
+            Connection con = getConnection.get();
             PreparedStatement stmt = con.prepareStatement(sql);
         ){
             stmt.setLong(1,id);
@@ -63,11 +68,11 @@ public class ProductoRepository implements Repository<Producto>{
         boolean update = obj.getId() != null && obj.getId() > 0;
 
         String sql = update
-                ? "UPDATE productos SET nombre=?, precio=?, id_categoria=? WHERE idproducto=?"
-                : "INSERT INTO productos(nombre,precio,id_categoria,creado) values (?,?,?,?)";
+                ? "UPDATE productos SET nombre=?, precio=?, id_categoria=?, sku=? WHERE idproducto=?"
+                : "INSERT INTO productos(nombre,precio,id_categoria,sku,creado) values (?,?,?,?,?)";
 
         try(
-                Connection con = ConfigBDs.POSTGRESQL.getConection();
+                Connection con = getConnection.get();
                 PreparedStatement statement = update
                     ? con.prepareStatement(sql)
                     //- inidicando las columnas que debe regresar al momento de ejecutar el query
@@ -76,13 +81,14 @@ public class ProductoRepository implements Repository<Producto>{
             statement.setString(1,obj.getNombre());
             statement.setBigDecimal(2,obj.getPrecio());
             statement.setLong(3,obj.getCategoria().getId());
+            statement.setString(4,obj.getSku());
 
             if( update ){
-                statement.setLong(4,obj.getId());
+                statement.setLong(5,obj.getId());
             } else {
                 //- obteniendo o asignando LocalDateTime y asignándolo como un timestamp
                 LocalDateTime fecha = obj.getFecha() != null ? obj.getFecha() : LocalDateTime.now();
-                statement.setTimestamp(4,Timestamp.valueOf(LocalDateTime.now()));
+                statement.setTimestamp(5,Timestamp.valueOf(LocalDateTime.now()));
             }
             //- executeUpdate regresa el número de filas afectadas
             int filasAfectadas = statement.executeUpdate();
@@ -108,7 +114,7 @@ public class ProductoRepository implements Repository<Producto>{
         String sql = "DELETE FROM productos where idproducto=?";
 
         try(
-            Connection con = ConfigBDs.POSTGRESQL.getConection();
+            Connection con = getConnection.get();
             PreparedStatement statement = con.prepareStatement(sql);
         ){
             statement.setLong(1,id);
@@ -135,6 +141,7 @@ public class ProductoRepository implements Repository<Producto>{
                 result.getBigDecimal("precio")
         );
         p.setCategoria(categoria);
+        p.setSku(result.getString("sku"));
 
         return p;
     }

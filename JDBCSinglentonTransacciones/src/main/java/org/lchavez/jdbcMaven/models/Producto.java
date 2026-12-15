@@ -13,6 +13,7 @@ public class Producto {
     private BigDecimal precio;
     private LocalDateTime fecha;
     private Categoria categoria;
+    private String sku;
 
     public Producto() {
     }
@@ -64,16 +65,23 @@ public class Producto {
         this.categoria = categoria;
     }
 
+    public String getSku() {
+        return sku;
+    }
+
+    public void setSku(String sku) {
+        this.sku = sku;
+    }
+
     @Override
     public String toString() {
-
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyy/MM/dd HH:mm:ss");
-
         return "Producto{" +
-                "fecha=" + formatter.format(fecha) +
+                "categoria=" + categoria +
                 ", id=" + id +
                 ", nombre='" + nombre + '\'' +
-                ", precio=" + "%,.2f".formatted(precio) +
+                ", precio=" + precio +
+                ", fecha=" + fecha +
+                ", sku='" + sku + '\'' +
                 '}';
     }
 }
