@@ -1,45 +1,64 @@
 package org.lchavez.jdbcMaven.configurations;
 
-import java.io.FileNotFoundException;
+import org.apache.commons.dbcp2.BasicDataSource;
+import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.file.Paths;
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
 import java.util.Properties;
 
 
+//-- enum singleton: una única instancia de POSTGRESQL y, por tanto, un único pool de conexiones para toda la aplicación
 public enum ConfigBDs {
     POSTGRESQL;
 
-    private final String url;
-    private final String username;
-    private final String password;
+    // NOTESE! BasicDataSource (Apache Commons DBCP) es el pool: mantiene conexiones físicas abiertas y las reutiliza
+    //-- implementa DataSource, la interfaz estándar de JDBC para obtener conexiones
+    private final BasicDataSource pool;
 
     ConfigBDs(){
-        //- obteniendo el archivo de config.properties a través del cargador de la clase
-        //- el enum singlenton se conserva pero el método getConnection siempre retornan una nueva instancia de
-        //- Connection la cual será manejada en el ambiente externo
+        //-- config.properties se lee del classpath (src/main/resources); getResourceAsStream retorna null si no lo encuentra
         try(InputStream in = ConfigBDs.class.getClassLoader().getResourceAsStream("config.properties")) {
+
             if( in == null )
-                throw new IllegalStateException("config.properties no esta en classpath");
+                throw new IllegalStateException("config.properties no está en classpath");
+
             Properties propiedades = new Properties();
             propiedades.load(in);
 
-            url = propiedades.getProperty("config.postgresql.url");
-            username = propiedades.getProperty("config.postgresql.user");
-            password = propiedades.getProperty("config.postgresql.password");
-        } catch (FileNotFoundException e) {
-            throw new RuntimeException("no se encuntra el archivo de configuración " + Paths.get("").toAbsolutePath().toString(),e);
+            //- configuración del pool de conexiones
+            pool = new BasicDataSource();
+            pool.setUrl(propiedades.getProperty("config.postgresql.url"));
+            pool.setUsername(propiedades.getProperty("config.postgresql.user"));
+            pool.setPassword(propiedades.getProperty("config.postgresql.password"));
+            pool.setInitialSize(3); //- conexiones iniciales
+            pool.setMinIdle(3); //- mínimo de conexiones inactivas, conexiones esperando a ser utilizadas
+            pool.setMaxIdle(8); //- máximo de conexiones inactivas
+            pool.setMaxTotal(8); //- máximo de conexiones contando activas e inactivas para ser usadas
+            pool.setDriverClassName("org.postgresql.Driver");
+            // NOTESE! sin maxWait el pool espera indefinidamente si se agotan las conexiones
+            //-- con un límite lanza una excepción en lugar de bloquear la aplicación
+            pool.setMaxWaitMillis(5000);   //- en versiones recientes: setMaxWait(Duration.ofSeconds(5))
+
         } catch (IOException e) {
-            throw new RuntimeException(e.getMessage(),e);
+            throw new IllegalStateException("no se pudo leer config.properties",e);
         }
 
     }
 
-    public Connection getConection() throws SQLException {
-        return DriverManager.getConnection(url,username,password);
+    // NOTESE! getPool() devuelve la implementación (BasicDataSource) solo para poder cerrarla con try-with-resources en main
+    //-- getDatasource() devuelve esa misma instancia como DataSource, que es lo que reciben los repositorios para pedir conexiones
+    public BasicDataSource getPool(){
+        return pool;
+    }
+
+    //-- se expone como DataSource (interfaz estándar de JDBC): quien lo usa no depende de la implementación del pool
+    public DataSource getDatasource(){
+        return pool;
+    }
+
+    //-- getNumActive(): conexiones en uso; getNumIdle(): conexiones inactivas disponibles en el pool
+    public String estadoPool() {
+        return "activas=%d, inactivas=%d".formatted(pool.getNumActive(), pool.getNumIdle());
     }
 
 }
