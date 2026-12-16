@@ -11,11 +11,13 @@ import java.util.Optional;
 import java.util.function.Supplier;
 
 public class ProductoRepository implements Repository<Producto>{
+    // NOTESE! el repositorio NUNCA hace commit, rollback ni close
+    //-- la transacción la controla quien lo llama, así varias operaciones
+    //-- (e incluso varios repositorios) pueden entrar en la misma transacción
+    private final Connection con;
 
-    private final Supplier<Connection> getConnection;
-
-    public ProductoRepository(Supplier<Connection> getConnection) {
-        this.getConnection = getConnection;
+    public ProductoRepository(Connection con) {
+        this.con = con;
     }
 
     @Override
@@ -26,7 +28,7 @@ public class ProductoRepository implements Repository<Producto>{
                 "INNER JOIN categorias as c on c.id_categoria = p.id_categoria " +
                 "ORDER BY idproducto ASC";
         Map<Long,Producto> productos = new LinkedHashMap<>();
-        try(    Connection con = getConnection.get();
+        try(
                 Statement stmt = con.createStatement();
                 ResultSet resultSet = stmt.executeQuery(sql);
         ){
@@ -48,7 +50,6 @@ public class ProductoRepository implements Repository<Producto>{
                 "INNER JOIN categorias as c on c.id_categoria = p.id_categoria " +
                 "WHERE idproducto = ?";
         try(
-            Connection con = getConnection.get();
             PreparedStatement stmt = con.prepareStatement(sql);
         ){
             stmt.setLong(1,id);
@@ -72,7 +73,6 @@ public class ProductoRepository implements Repository<Producto>{
                 : "INSERT INTO productos(nombre,precio,id_categoria,sku,creado) values (?,?,?,?,?)";
 
         try(
-                Connection con = getConnection.get();
                 PreparedStatement statement = update
                     ? con.prepareStatement(sql)
                     //- inidicando las columnas que debe regresar al momento de ejecutar el query
@@ -88,11 +88,12 @@ public class ProductoRepository implements Repository<Producto>{
             } else {
                 //- obteniendo o asignando LocalDateTime y asignándolo como un timestamp
                 LocalDateTime fecha = obj.getFecha() != null ? obj.getFecha() : LocalDateTime.now();
-                statement.setTimestamp(5,Timestamp.valueOf(LocalDateTime.now()));
+                statement.setTimestamp(5,Timestamp.valueOf(fecha));
             }
             //- executeUpdate regresa el número de filas afectadas
             int filasAfectadas = statement.executeUpdate();
-
+            // NOTESE! un UPDATE que no encuentra el id no falla, solo regresa 0
+            //-- sin esta excepción, la transacción seguiría y haría commit como si nada
             if( update && filasAfectadas == 0 )
                 throw new SQLException("no existe registro con id[%s]".formatted(obj.getId()));
 
@@ -100,6 +101,8 @@ public class ProductoRepository implements Repository<Producto>{
             if( !update )
                 try(ResultSet keys = statement.getGeneratedKeys()){
                     if( keys.next() )
+                        // NOTESE! el rollback deshace los cambios en la BD, no en los objetos Java
+                        //-- si la transacción falla después, obj conserva un id que no existe en la tabla
                         obj.setId(keys.getLong("idproducto"));
                 }
 
@@ -114,7 +117,6 @@ public class ProductoRepository implements Repository<Producto>{
         String sql = "DELETE FROM productos where idproducto=?";
 
         try(
-            Connection con = getConnection.get();
             PreparedStatement statement = con.prepareStatement(sql);
         ){
             statement.setLong(1,id);
