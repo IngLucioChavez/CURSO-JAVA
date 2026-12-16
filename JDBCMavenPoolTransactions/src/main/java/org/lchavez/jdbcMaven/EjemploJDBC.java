@@ -19,32 +19,16 @@ public class EjemploJDBC {
 
     public static void main(String[] args) {
 
-        try( BasicDataSource pool = ConfigBDs.POSTGRESQL.getPool() ){
+        try(
+                BasicDataSource pool = ConfigBDs.POSTGRESQL.getPool()
+        ){
 
             Repository<Producto> repoProductos = new ProductoRepository(ConfigBDs.POSTGRESQL.getDatasource());
 
-            Map<Long,Producto> productos = repoProductos.listar();
-            productos.entrySet().stream().forEach(p-> System.out.println(p.getValue()));
-            log.info(ConfigBDs.POSTGRESQL.estadoPool());
+            Connection con1 = repoProductos.getConnection();
 
-            System.out.println();
-            System.out.println(repoProductos.buscarId(12L).map(String::valueOf).orElse("no existe"));
-            System.out.println(repoProductos.buscarId(10L).map(String::valueOf).orElse("no existe"));
+            repoProductos.listar().entrySet().forEach(System.out::println);
 
-            System.out.println();
-            Producto p = new Producto(LocalDateTime.now(),0L,"lentes",new BigDecimal("100.0"));
-            p.setCategoria(new Categoria(1,"fuchis"));
-            repoProductos.guardar(p);
-            repoProductos.listar().entrySet().stream().forEach(System.out::println);
-
-            System.out.println();
-            p.setNombre("producto fuchis");
-            repoProductos.guardar(p);
-            repoProductos.listar().entrySet().stream().forEach(System.out::println);
-
-            System.out.println();
-            repoProductos.eliminar(6L);
-            repoProductos.listar().entrySet().stream().forEach(System.out::println);
 
         } catch (SQLException e) {
             log.error("ERROR: ",e);
