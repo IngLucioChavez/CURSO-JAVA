@@ -4,6 +4,8 @@ import org.apache.commons.dbcp2.BasicDataSource;
 import javax.sql.DataSource;
 import java.io.IOException;
 import java.io.InputStream;
+import java.sql.Connection;
+import java.sql.SQLException;
 import java.util.Properties;
 
 
@@ -48,6 +50,16 @@ public enum ConfigBDs {
 
     public String estadoPool() {
         return "activas=%d, inactivas=%d".formatted(pool.getNumActive(), pool.getNumIdle());
+    }
+    //- el enum singleton entrega una conexión del pool con autocommit en false
+    //- el servicio que la solicita es responsable del commit/rollback
+    //- y de cerrarla para devolverla al pool
+    public Connection getConnection() throws SQLException {
+
+        Connection con = pool.getConnection();
+        con.setAutoCommit(false);
+
+        return con;
     }
 
 }

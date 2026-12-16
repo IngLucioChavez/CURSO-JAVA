@@ -11,28 +11,10 @@ import java.util.Optional;
 
 public class ProductoRepository implements Repository<Producto>{
 
-    private final DataSource ds;
-    private Connection con;
+    private final Connection con;
 
-    public ProductoRepository(DataSource ds) {
-        this.ds = ds;
-    }
-
-    //-- los métodos del repositorio ya no abren ni cierran su propia conexión, todos usan la misma
-    //-- quien llama a getConnection() (el servicio) es responsable del commit/rollback y de cerrarla
-    @Override
-    public Connection getConnection() throws SQLException{
-        try {
-            if( con == null || con.isClosed() ) {
-                con = ds.getConnection();
-                //- autocommit en false para que varias operaciones formen una sola transacción
-                //- el servicio decide si hace commit() o rollback()
-                con.setAutoCommit(false);
-            }
-        } catch (SQLException e) {
-            throw new SQLException("Error en generar conexión",e);
-        }
-        return con;
+    public ProductoRepository(Connection con) {
+        this.con = con;
     }
 
     @Override
@@ -59,7 +41,6 @@ public class ProductoRepository implements Repository<Producto>{
     @Override
     public Optional<Producto> buscarId(Long id) throws SQLException {
 
-        Producto p = null;
         String sql = "SELECT p.idproducto, p.nombre, p.creado, p.precio, p.sku, c.id_categoria, c.descripcion " +
                 "FROM productos as p " +
                 "INNER JOIN categorias as c on c.id_categoria = p.id_categoria " +

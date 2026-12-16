@@ -76,12 +76,12 @@ public class Producto {
     @Override
     public String toString() {
         return "Producto{" +
-                "categoria=" + categoria +
-                ", id=" + id +
-                ", nombre='" + nombre + '\'' +
-                ", precio=" + precio +
-                ", fecha=" + fecha +
-                ", sku='" + sku + '\'' +
+                "\n\tcategoria=" + categoria +
+                "\n\t, id=" + id +
+                "\n\t, nombre='" + nombre + '\'' +
+                "\n\t, precio=" + precio +
+                "\n\t, fecha=" + fecha +
+                "\n\t, sku='" + sku + '\'' +
                 '}';
     }
 }
