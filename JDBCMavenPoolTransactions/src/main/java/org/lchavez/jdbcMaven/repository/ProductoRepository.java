@@ -1,0 +1,142 @@
+package org.lchavez.jdbcMaven.repository;
+
+import org.lchavez.jdbcMaven.models.Categoria;
+import org.lchavez.jdbcMaven.models.Producto;
+import javax.sql.DataSource;
+import java.sql.*;
+import java.time.LocalDateTime;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import java.util.Optional;
+
+public class ProductoRepository implements Repository<Producto>{
+
+    private final DataSource ds;
+
+    public ProductoRepository(DataSource ds) {
+        this.ds = ds;
+    }
+
+    @Override
+    public Map<Long, Producto> listar() throws SQLException {
+
+        String sql = "SELECT p.idproducto, p.nombre, p.precio, p.creado, c.descripcion, c.id_categoria " +
+                "FROM productos as p " +
+                "INNER JOIN categorias as c on c.id_categoria = p.id_categoria " +
+                "ORDER BY idproducto ASC";
+        Map<Long,Producto> productos = new LinkedHashMap<>();
+        try(    Connection con = ds.getConnection();
+                Statement stmt = con.createStatement();
+                ResultSet resultSet = stmt.executeQuery(sql);
+        ){
+            while (resultSet.next()){
+                Producto p = crearProducto(resultSet);
+                productos.put(p.getId(),p);
+            }
+
+        }
+        return productos;
+    }
+
+    @Override
+    public Optional<Producto> buscarId(Long id) throws SQLException {
+
+        Producto p = null;
+        String sql = "SELECT p.idproducto, p.nombre, p.creado, p.precio, c.id_categoria, c.descripcion " +
+                "FROM productos as p " +
+                "INNER JOIN categorias as c on c.id_categoria = p.id_categoria " +
+                "WHERE idproducto = ?";
+        try(
+            Connection con = ds.getConnection();
+            PreparedStatement stmt = con.prepareStatement(sql);
+        ){
+            stmt.setLong(1,id);
+            try( ResultSet resultado = stmt.executeQuery(); ) {
+                if (resultado.next()) {
+                    return Optional.of(crearProducto(resultado));
+                }
+            }
+        }
+
+        return Optional.empty();
+    }
+
+    @Override
+    public void guardar(Producto obj) throws SQLException {
+
+        boolean update = obj.getId() != null && obj.getId() > 0;
+
+        String sql = update
+                ? "UPDATE productos SET nombre=?, precio=?, id_categoria=? WHERE idproducto=?"
+                : "INSERT INTO productos(nombre,precio,id_categoria,creado) values (?,?,?,?)";
+
+        try(
+                Connection con = ds.getConnection();
+                PreparedStatement statement = update
+                    ? con.prepareStatement(sql)
+                    : con.prepareStatement(sql,new String[]{"idproducto"})
+        ){
+            statement.setString(1,obj.getNombre());
+            statement.setBigDecimal(2,obj.getPrecio());
+            statement.setLong(3,obj.getCategoria().getId());
+
+            if( update ){
+                statement.setLong(4,obj.getId());
+            } else {
+                LocalDateTime fecha = obj.getFecha() != null ? obj.getFecha() : LocalDateTime.now();
+                statement.setTimestamp(4,Timestamp.valueOf(fecha));
+            }
+            int filasAfectadas = statement.executeUpdate();
+
+            if( update && filasAfectadas == 0 )
+                throw new SQLException("no existe registro con id[%s]".formatted(obj.getId()));
+
+            if( !update )
+                try(ResultSet keys = statement.getGeneratedKeys()){
+                    if( keys.next() )
+                        obj.setId(keys.getLong("idproducto"));
+                }
+
+        }
+
+
+    }
+
+    @Override
+    public void eliminar(Long id) throws SQLException {
+
+        String sql = "DELETE FROM productos where idproducto=?";
+
+        try(
+            Connection con = ds.getConnection();
+            PreparedStatement statement = con.prepareStatement(sql);
+        ){
+            statement.setLong(1,id);
+            int filasAfectadas = statement.executeUpdate();
+
+            if( filasAfectadas <= 0 )
+                throw new SQLException("eliminación fallida para el registro con id [%s]".formatted(id));
+
+        }
+
+    }
+
+    public static Producto crearProducto(ResultSet result) throws SQLException {
+
+        Categoria categoria = new Categoria(
+                result.getLong("id_categoria"),
+                result.getString("descripcion")
+        );
+
+        Producto p = new Producto(
+                result.getObject("creado", LocalDateTime.class),
+                result.getLong("idproducto"),
+                result.getString("nombre"),
+                result.getBigDecimal("precio")
+        );
+        p.setCategoria(categoria);
+
+        return p;
+    }
+
+}
