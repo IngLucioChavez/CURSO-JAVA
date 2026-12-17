@@ -1,15 +1,20 @@
 package org.lchavez.jdbcMaven;
 
 import org.apache.commons.dbcp2.BasicDataSource;
+import org.lchavez.jdbcMaven.Exceptions.ServiceException;
 import org.lchavez.jdbcMaven.configurations.ConfigBDs;
 import org.lchavez.jdbcMaven.models.Categoria;
 import org.lchavez.jdbcMaven.models.Producto;
-import org.lchavez.jdbcMaven.repository.CategoriaRepository;
-import org.lchavez.jdbcMaven.repository.ProductoRepository;
-import org.lchavez.jdbcMaven.repository.Repository;
+import org.lchavez.jdbcMaven.services.ProductoService;
+import org.lchavez.jdbcMaven.services.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import java.math.BigDecimal;
 import java.sql.*;
+import java.time.LocalDateTime;
+import java.util.Optional;
+
+import static org.lchavez.jdbcMaven.utilities.Utilities.logError;
 
 public class EjemploJDBC {
 
@@ -17,55 +22,136 @@ public class EjemploJDBC {
 
     public static void main(String[] args) {
 
-        //-- NOTESE! no se puede usar DataSource en el try-with-resources porque no extiende AutoCloseable
-        //-- (Connection también es una interfaz, pero sí lo extiende)
-        //-- por eso se declara como BasicDataSource, que sí implementa AutoCloseable
         try(
+                // NOTESE! aquí se cierra el POOL completo, al terminar la aplicación
+                //-- en el service, en cambio, close() solo devuelve la conexión al pool
                 BasicDataSource pool = ConfigBDs.POSTGRESQL.getPool();
-                Connection con1 = ConfigBDs.POSTGRESQL.getConnection()
         ){
-            //-- try anidado: en el catch de un try-with-resources los recursos ya están cerrados
-            //-- el rollback() necesita la conexión abierta, por eso se hace en este catch interno
-            try {
-                //-- ambos repositorios reciben la misma conexión para poder participar en la misma transacción
-                Repository<Producto> repoProductos = new ProductoRepository(con1);
-                Repository<Categoria> repoCategorias = new CategoriaRepository(con1);
 
-                System.out.println("-".repeat(50).concat("Listar todos Repo Productos"));
-                repoProductos.listar().entrySet().forEach(System.out::println);
+            Service<Producto> serviceProducto = new ProductoService(ConfigBDs.POSTGRESQL::getConnection);
 
-                System.out.println("-".repeat(50).concat("Listar todos Repo Categorias"));
-                repoCategorias.listar().entrySet().forEach(System.out::println);
+            //consultaGeneralProductosTest(serviceProducto);
+            //consultaPorIdProductosTest(serviceProducto);
+            //crearProductoTest(serviceProducto);
+            //actualizarProductoCompletoTest(serviceProducto);
+            //eliminacionLogicaProductoTest(serviceProducto);
+            eliminacionFisicaProducto(serviceProducto);
 
-                System.out.println("-".repeat(50).concat("Consultar Categoria"));
-                System.out.println(repoCategorias.buscarId(2L).map(Categoria::toString).orElse("NO EXISTE"));
-                System.out.println(repoCategorias.buscarId(20L).map(Categoria::toString).orElse("NO EXISTE"));
-
-                System.out.println("-".repeat(50).concat("crear categoria"));
-                Categoria categoria = new Categoria();
-                categoria.setNombre("office");
-                repoCategorias.guardar(categoria);
-                repoCategorias.listar().entrySet().forEach(System.out::println);
-                //- mostrando objeto pasado donde se debe mostrar el id asignado después de la inserción en bds
-                System.out.println(categoria);
-                //-- se pueden hacer varios commit() con la misma conexión
-                //-- cada commit() confirma y termina la transacción actual, la siguiente operación inicia otra
-                con1.commit();
-
-                System.out.println("-".repeat(50).concat("eliminar categoria"));
-                repoCategorias.eliminar(categoria.getId());
-                repoCategorias.listar().entrySet().forEach(System.out::println);
-                con1.commit();
-
-            } catch (SQLException e){
-                //-- rollback() deshace solo lo ejecutado después del último commit()
-                //-- se relanza la excepción para que la registre el catch externo
-                con1.rollback();
-                throw e;
-            }
-        } catch (SQLException e) {
-            log.error("ERROR: ",e);
+        } catch( SQLException e ){
+            logError(e, EjemploJDBC.class);
         }
 
     }
+
+    public static void consultaGeneralProductosTest(Service<Producto> service){
+
+        try {
+            service.consultaGeneral().forEach(System.out::println);
+        } catch (SQLException e) {
+            System.out.printf("ERROR - %s%n",e.getMessage());
+            logError(e, EjemploJDBC.class);
+        }
+
+    }
+
+    public static void consultaPorIdProductosTest(Service<Producto> service){
+
+        long id =5L;
+
+        try {
+            System.out.println( service.consultaPorId(id)
+                        .map(Producto::toString)
+                        .orElseThrow(()->new ServiceException("no existe registro con id[%s]".formatted(id))));
+        } catch (SQLException e) {
+            logError(e, EjemploJDBC.class);
+        } catch (ServiceException e) {
+            logError(e, EjemploJDBC.class);
+            System.out.println("ERROR - " + e.getMessage());
+        }
+
+    }
+
+    public static void crearProductoTest(Service<Producto> service){
+
+        Producto producto = new Producto();
+        producto.setPrecio(new BigDecimal("22526.32"));
+        producto.setNombre("Samsung galaxy");
+        producto.setFecha(LocalDateTime.now());
+        producto.setCategoria(new Categoria(1L,""));
+        producto.setSku("0x8");
+
+        try {
+            service.crearRegistro(producto);
+            System.out.printf("PRODUCTO CREADO: \n%s\n",producto);
+        } catch (SQLException e) {
+            logError(e, EjemploJDBC.class);
+        } catch (ServiceException e) {
+            logError(e, EjemploJDBC.class);
+            System.out.println(e.getMessage());
+        }
+
+    }
+
+    public static void actualizarProductoCompletoTest(Service<Producto> service){
+
+        Producto producto = null;
+        long id = 2L;
+        try {
+            Optional<Producto> op = service.consultaPorId(id);
+
+            if( op.isEmpty() )
+                throw new ServiceException("Producto con id[%s] no encontrado para modificación".formatted(id));
+
+            producto = op.get();
+            producto.setNombre("producto modificado");
+            producto.setCategoria(new Categoria(22L,""));
+            producto.setPrecio(new BigDecimal("10500.789"));
+
+            producto = service.actualizarRegistro(producto);
+            System.out.printf("EXITO: producto modificado \n%s\n",producto);
+
+        } catch (SQLException e) {
+            logError(e,EjemploJDBC.class);
+        } catch (ServiceException e) {
+            logError(e, EjemploJDBC.class);
+            System.out.println(e.getMessage());
+        }
+
+
+    }
+
+    public static void eliminacionLogicaProductoTest(Service<Producto> service){
+
+        long id = 2L;
+        Producto producto = null;
+
+        try {
+            producto = service.eliminacionLogica(id);
+            System.out.println("EXITO: eliminación correcta de producto: \n%s\n".formatted(producto));
+        } catch (SQLException e) {
+            logError(e,EjemploJDBC.class);
+        } catch (ServiceException e) {
+            logError(e,EjemploJDBC.class);
+            System.out.println("ERROR: " + e.getMessage());
+        }
+
+    }
+
+    public static void eliminacionFisicaProducto(Service<Producto> service){
+
+        long id = 13L;
+        Producto producto = null;
+
+        try {
+            producto = service.elminacionFisica(id);
+            System.out.println("Eliminación correcta del producto: %n%s%n".formatted(producto));
+        } catch (SQLException e) {
+            logError(e, EjemploJDBC.class);
+        } catch (ServiceException e) {
+            logError(e, EjemploJDBC.class);
+            System.out.println("ERROR: " + e.getMessage());
+        }
+
+    }
+
 }

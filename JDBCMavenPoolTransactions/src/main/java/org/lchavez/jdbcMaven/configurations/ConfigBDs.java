@@ -57,6 +57,8 @@ public enum ConfigBDs {
     public Connection getConnection() throws SQLException {
 
         Connection con = pool.getConnection();
+        // NOTESE! autoCommit en false inicia el manejo manual de la transacción
+        //-- con true, cada sentencia se confirmaría sola y no habría nada que revertir
         con.setAutoCommit(false);
 
         return con;

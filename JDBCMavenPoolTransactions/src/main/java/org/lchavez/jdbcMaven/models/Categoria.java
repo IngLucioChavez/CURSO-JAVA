@@ -1,5 +1,8 @@
 package org.lchavez.jdbcMaven.models;
 
+// NOTESE! esta clase es una ENTITY (modelo): solo representa los datos de la tabla
+//-- no sabe de dónde vienen ni cómo se guardan, por eso no lleva SQL ni Connection
+//-- el acceso a la BD vive en el Repository (patrón DAO)
 public class Categoria {
 
     private long id;

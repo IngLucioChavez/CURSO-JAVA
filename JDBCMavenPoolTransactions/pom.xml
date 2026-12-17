@@ -4,27 +4,46 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
+    <!-- coordenadas del proyecto: groupId + artifactId + version lo identifican de forma única -->
     <groupId>org.lchavez.jdbcMaven</groupId>
     <artifactId>JDBCMavenPoolTransactions</artifactId>
     <version>1.0-SNAPSHOT</version>
 
     <properties>
+        <!-- NOTESE! el curso es Java 8 pero este proyecto compila con 21
+             - en Java 8 serían 1.8 en ambas propiedades
+             - desde Java 9 se recomienda <maven.compiler.release>, que además valida contra la API de esa versión
+             - esto permite usar var, isEmpty() en Optional, formatted(), toList() y repeat() -->
         <maven.compiler.source>21</maven.compiler.source>
         <maven.compiler.target>21</maven.compiler.target>
+        <!-- NOTESE! sin esto Maven usa la codificación del sistema operativo
+             - los acentos y la ñ pueden salir mal en otra computadora -->
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
+    <!-- NOTESE! cada dependencia trae también las suyas (transitivas), Maven las descarga solas
+         - se ven en IntelliJ: pestaña Maven -> Dependencies, o con: mvn dependency:tree -->
     <dependencies>
+        <!-- driver JDBC de PostgreSQL: traduce las llamadas JDBC al protocolo de PostgreSQL
+             - el código no importa clases de org.postgresql, solo se necesita al ejecutar
+             - por eso podría llevar <scope>runtime</scope>
+             - se registra solo en DriverManager, pero el pool lo recibe con setDriverClassName() -->
         <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <version>42.7.15</version>
         </dependency>
+        <!-- logback-classic: implementación de logging, lee logback.xml de resources
+             - trae transitivamente slf4j-api, la interfaz que usa el código (Logger, LoggerFactory)
+             - NOTESE! el código depende de SLF4J y no de logback, así se puede cambiar de implementación -->
         <dependency>
             <groupId>ch.qos.logback</groupId>
             <artifactId>logback-classic</artifactId>
             <version>1.6.6</version>
         </dependency>
+        <!-- commons-dbcp2: pool de conexiones (BasicDataSource)
+             - trae transitivamente commons-pool2, que es quien administra el pool de objetos
+             - en proyectos reales se suele usar HikariCP, es más rápido y es el default de Spring Boot -->
         <dependency>
             <groupId>org.apache.commons</groupId>
             <artifactId>commons-dbcp2</artifactId>

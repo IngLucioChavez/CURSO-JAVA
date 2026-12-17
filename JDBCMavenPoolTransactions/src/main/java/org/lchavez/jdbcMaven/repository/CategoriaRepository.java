@@ -7,6 +7,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 
+//-- patrón DAO/Repository: la única clase que conoce SQL y JDBC para Categoria
+//-- la transacción la controla el service, aquí solo se ejecuta el SQL
 public class CategoriaRepository implements Repository<Categoria>{
     //-- el repositorio usa la conexión pero no es su dueño
     //-- no hace commit, rollback ni close: eso le corresponde a quien la creó

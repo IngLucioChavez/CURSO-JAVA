@@ -1,19 +1,26 @@
 package org.lchavez.jdbcMaven.models;
 
-import java.math.BigDecimal;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
+import org.lchavez.jdbcMaven.configurations.ObligatorioParaCreacion;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+// NOTESE! esta clase es una ENTITY (modelo): solo representa los datos de la tabla
+//-- no sabe de dónde vienen ni cómo se guardan, por eso no lleva SQL ni Connection
+//-- el acceso a la BD vive en el Repository (patrón DAO)
 public class Producto {
 
     private Long id;
+    @ObligatorioParaCreacion
     private String nombre;
+    @ObligatorioParaCreacion
     private BigDecimal precio;
     private LocalDateTime fecha;
+    @ObligatorioParaCreacion
     private Categoria categoria;
+    @ObligatorioParaCreacion
     private String sku;
+    private boolean estatus;
 
     public Producto() {
     }
@@ -23,6 +30,14 @@ public class Producto {
         this.id = id;
         this.nombre = nombre;
         this.precio = precio;
+    }
+
+    public boolean isVisible() {
+        return estatus;
+    }
+
+    public void setEstatus(boolean estatus) {
+        this.estatus = estatus;
     }
 
     public BigDecimal getPrecio() {
